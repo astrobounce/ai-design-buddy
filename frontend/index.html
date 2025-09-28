@@ -1,0 +1,1921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>System Design AI Assistant</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10.6.1/dist/mermaid.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+      overflow: hidden;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+      color: white;
+      padding: 30px;
+      text-align: center;
+    }
+
+    .header h1 {
+      font-size: 2.5rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .header p {
+      opacity: 0.9;
+      font-size: 1.1rem;
+    }
+
+    .content {
+      padding: 30px;
+    }
+
+    .input-section {
+      margin-bottom: 30px;
+    }
+
+    .input-group {
+      position: relative;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 120px;
+      padding: 20px;
+      border: 2px solid #e5e7eb;
+      border-radius: 12px;
+      font-size: 16px;
+      font-family: inherit;
+      resize: vertical;
+      transition: border-color 0.3s ease;
+      background: #f9fafb;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: #4f46e5;
+      background: white;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+    }
+
+    .button-container {
+      display: flex;
+      gap: 15px;
+      margin-top: 20px;
+    }
+
+    button {
+      background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+      color: white;
+      border: none;
+      padding: 15px 30px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px rgba(79, 70, 229, 0.3);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .loading {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      color: #6b7280;
+      font-style: italic;
+    }
+
+    .spinner {
+      width: 20px;
+      height: 20px;
+      border: 2px solid #e5e7eb;
+      border-top: 2px solid #4f46e5;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .response-section {
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 25px;
+      min-height: 200px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .response-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      padding-bottom: 15px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .response-title {
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: #1e293b;
+    }
+
+    .typing-indicator {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      color: #4f46e5;
+      font-size: 14px;
+    }
+
+    .typing-dots {
+      display: flex;
+      gap: 4px;
+    }
+
+    .typing-dots span {
+      width: 6px;
+      height: 6px;
+      background: #4f46e5;
+      border-radius: 50%;
+      animation: typing 1.4s infinite ease-in-out;
+    }
+
+    .typing-dots span:nth-child(1) { animation-delay: -0.32s; }
+    .typing-dots span:nth-child(2) { animation-delay: -0.16s; }
+
+    @keyframes typing {
+      0%, 80%, 100% { transform: scale(0.8); opacity: 0.5; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+
+    .sections-container {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .section-card {
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+      transition: all 0.3s ease;
+      animation: slideIn 0.5s ease-out;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .section-card:hover {
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      transform: translateY(-2px);
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 20px;
+      background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .section-icon {
+      font-size: 20px;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .section-header h3 {
+      flex: 1;
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      color: #1e293b;
+    }
+
+    .section-status {
+      color: #10b981;
+      font-size: 18px;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .section-card.completed .section-status {
+      opacity: 1;
+    }
+
+    .section-content {
+      padding: 24px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      font-size: 15px;
+      line-height: 1.7;
+      color: #334155;
+      background: #fefefe;
+    }
+
+    .section-content h4 {
+      color: #1e293b;
+      font-size: 16px;
+      font-weight: 600;
+      margin: 20px 0 12px 0;
+      padding-bottom: 8px;
+      border-bottom: 2px solid #e2e8f0;
+    }
+
+    .section-content p {
+      margin: 16px 0;
+      line-height: 1.7;
+    }
+
+    .section-content .highlight {
+      background: linear-gradient(120deg, #fef3c7 0%, #fde68a 100%);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 500;
+    }
+
+    .section-content .tech-badge {
+      display: inline-block;
+      background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+      color: white;
+      padding: 4px 12px;
+      border-radius: 16px;
+      font-size: 13px;
+      font-weight: 500;
+      margin: 2px 4px 2px 0;
+    }
+
+    .section-content .pro-badge {
+      display: inline-block;
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: white;
+      padding: 4px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-left: 8px;
+      text-transform: uppercase;
+    }
+
+    .section-content .con-badge {
+      display: inline-block;
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+      color: white;
+      padding: 4px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-left: 8px;
+      text-transform: uppercase;
+    }
+
+    .section-content pre {
+      background: #f8fafc;
+      padding: 20px;
+      border-radius: 12px;
+      border-left: 4px solid #4f46e5;
+      margin: 20px 0;
+      overflow-x: auto;
+      font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
+      font-size: 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+    .section-content code {
+      background: #f1f5f9;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
+      color: #4f46e5;
+      font-weight: 500;
+    }
+
+    .section-content ul {
+      margin: 20px 0;
+      padding-left: 0;
+      list-style: none;
+    }
+
+    .section-content ul li {
+      margin: 12px 0;
+      padding: 12px 16px;
+      background: #f8fafc;
+      border-radius: 8px;
+      border-left: 4px solid #e2e8f0;
+      position: relative;
+      transition: all 0.2s ease;
+    }
+
+    .section-content ul li:hover {
+      border-left-color: #4f46e5;
+      background: #f1f5f9;
+      transform: translateX(4px);
+    }
+
+    .section-content ul li::before {
+      content: "▶";
+      color: #4f46e5;
+      font-weight: bold;
+      position: absolute;
+      left: -8px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: white;
+      padding: 2px;
+      border-radius: 50%;
+      font-size: 10px;
+    }
+
+    .section-content ol {
+      margin: 20px 0;
+      padding-left: 0;
+      counter-reset: custom-counter;
+      list-style: none;
+    }
+
+    .section-content ol li {
+      margin: 12px 0;
+      padding: 12px 16px 12px 50px;
+      background: #f8fafc;
+      border-radius: 8px;
+      border-left: 4px solid #e2e8f0;
+      position: relative;
+      counter-increment: custom-counter;
+      transition: all 0.2s ease;
+    }
+
+    .section-content ol li:hover {
+      border-left-color: #7c3aed;
+      background: #f1f5f9;
+      transform: translateX(4px);
+    }
+
+    .section-content ol li::before {
+      content: counter(custom-counter);
+      position: absolute;
+      left: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%);
+      color: white;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .section-content .info-box {
+      background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+      border: 1px solid #3b82f6;
+      border-radius: 12px;
+      padding: 16px;
+      margin: 20px 0;
+      position: relative;
+    }
+
+    .section-content .info-box::before {
+      content: "💡";
+      position: absolute;
+      top: -8px;
+      left: 16px;
+      background: white;
+      padding: 4px 8px;
+      border-radius: 12px;
+      font-size: 14px;
+    }
+
+    .section-content .warning-box {
+      background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+      border: 1px solid #f59e0b;
+      border-radius: 12px;
+      padding: 16px;
+      margin: 20px 0;
+      position: relative;
+    }
+
+    .section-content .warning-box::before {
+      content: "⚠️";
+      position: absolute;
+      top: -8px;
+      left: 16px;
+      background: white;
+      padding: 4px 8px;
+      border-radius: 12px;
+      font-size: 14px;
+    }
+
+    .section-content .question-box {
+      background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+      border: 1px solid #0ea5e9;
+      border-radius: 12px;
+      padding: 16px;
+      margin: 20px 0;
+      position: relative;
+    }
+
+    .section-content .question-box::before {
+      content: "❓";
+      position: absolute;
+      top: -8px;
+      left: 16px;
+      background: white;
+      padding: 4px 8px;
+      border-radius: 12px;
+      font-size: 14px;
+    }
+
+    .section-content .interactive-note {
+      background: linear-gradient(135deg, #f3e8ff 0%, #e9d5ff 100%);
+      border: 1px solid #a855f7;
+      border-radius: 12px;
+      padding: 16px;
+      margin: 20px 0;
+      font-style: italic;
+      text-align: center;
+      color: #6b21a8;
+    }
+
+    .section-content .step-number {
+      display: inline-block;
+      background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+      color: white;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      text-align: center;
+      line-height: 28px;
+      font-size: 14px;
+      font-weight: 600;
+      margin-right: 8px;
+    }
+
+    /* Mermaid diagram styling */
+    .mermaid-container {
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 20px;
+      margin: 16px 0;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+    .mermaid {
+      max-width: 100%;
+      height: auto;
+    }
+
+    .mermaid svg {
+      max-width: 100%;
+      height: auto;
+    }
+
+    /* Architecture section specific styling */
+    #architecture-section .section-content {
+      padding: 10px;
+    }
+
+    #architecture-section .mermaid-container {
+      margin: 0;
+      border-radius: 8px;
+    }
+
+    /* Reply Section Styling */
+    .reply-section {
+      background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+      border: 2px solid #22c55e;
+      border-radius: 16px;
+      margin-top: 30px;
+      overflow: hidden;
+      box-shadow: 0 8px 25px rgba(34, 197, 94, 0.15);
+      animation: slideInUp 0.5s ease-out;
+    }
+
+    @keyframes slideInUp {
+      from {
+        opacity: 0;
+        transform: translateY(30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .reply-header {
+      background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+      color: white;
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      position: relative;
+    }
+
+    .reply-icon {
+      font-size: 24px;
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 12px;
+    }
+
+    .reply-header h3 {
+      flex: 1;
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .hide-reply-btn {
+      background: rgba(255, 255, 255, 0.2);
+      border: none;
+      color: white;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 18px;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s ease;
+    }
+
+    .hide-reply-btn:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    .reply-content {
+      padding: 24px;
+    }
+
+    .conversation-context {
+      background: white;
+      border: 1px solid #d1fae5;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+
+    .conversation-context p {
+      margin: 0;
+      color: #065f46;
+      font-weight: 500;
+    }
+
+    .reply-input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    #replyInput {
+      width: 100%;
+      padding: 16px;
+      border: 2px solid #d1fae5;
+      border-radius: 12px;
+      font-size: 15px;
+      font-family: inherit;
+      resize: vertical;
+      min-height: 100px;
+      transition: border-color 0.3s ease;
+      background: white;
+    }
+
+    #replyInput:focus {
+      outline: none;
+      border-color: #22c55e;
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.1);
+    }
+
+    .reply-buttons {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .reply-btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .reply-btn.primary {
+      background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+      color: white;
+    }
+
+    .reply-btn.primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(34, 197, 94, 0.3);
+    }
+
+    .reply-btn.secondary {
+      background: #f3f4f6;
+      color: #374151;
+      border: 1px solid #d1d5db;
+    }
+
+    .reply-btn.secondary:hover {
+      background: #e5e7eb;
+      transform: translateY(-1px);
+    }
+
+    @media (max-width: 768px) {
+      .reply-buttons {
+        flex-direction: column;
+      }
+      
+      .reply-btn {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+
+    /* Multi-Step Layout */
+    .step-container {
+      display: none;
+      min-height: 100vh;
+    }
+
+    .step-container.active {
+      display: block;
+    }
+
+    /* Progress Bar */
+    .progress-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 20px 0;
+      gap: 8px;
+    }
+
+    .progress-step {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      font-size: 16px;
+      background: #e5e7eb;
+      color: #6b7280;
+      transition: all 0.3s ease;
+    }
+
+    .progress-step.active {
+      background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+      color: white;
+      transform: scale(1.1);
+    }
+
+    .progress-step.completed {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: white;
+    }
+
+    .progress-line {
+      width: 60px;
+      height: 3px;
+      background: #e5e7eb;
+      transition: all 0.3s ease;
+    }
+
+    .progress-line.completed {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    }
+
+    .step-description {
+      text-align: center;
+      color: #64748b;
+      font-size: 14px;
+      margin-top: 10px;
+    }
+
+    /* Step 1 Specific Styles */
+    .info-card {
+      background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+      border: 1px solid #3b82f6;
+      border-radius: 12px;
+      padding: 20px;
+      margin-top: 30px;
+    }
+
+    .info-card h3 {
+      margin: 0 0 10px 0;
+      color: #1e40af;
+      font-size: 16px;
+    }
+
+    .info-card p {
+      margin: 0;
+      color: #1e40af;
+      line-height: 1.5;
+    }
+
+    /* Step 2 Specific Styles */
+    .question-display {
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 30px;
+      margin-bottom: 30px;
+      min-height: 200px;
+    }
+
+    .questions-content {
+      font-size: 15px;
+      line-height: 1.7;
+      color: #334155;
+    }
+
+    .answer-section {
+      background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+      border: 2px solid #22c55e;
+      border-radius: 16px;
+      padding: 30px;
+    }
+
+    .answer-header {
+      margin-bottom: 20px;
+    }
+
+    .answer-header h3 {
+      margin: 0 0 8px 0;
+      color: #065f46;
+      font-size: 18px;
+    }
+
+    .answer-header p {
+      margin: 0;
+      color: #047857;
+      font-size: 14px;
+    }
+
+    .answer-input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    #answersInput {
+      width: 100%;
+      padding: 16px;
+      border: 2px solid #d1fae5;
+      border-radius: 12px;
+      font-size: 15px;
+      font-family: inherit;
+      resize: vertical;
+      min-height: 120px;
+      background: white;
+    }
+
+    #answersInput:focus {
+      outline: none;
+      border-color: #22c55e;
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.1);
+    }
+
+    .answer-buttons {
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    .secondary-btn {
+      background: #f3f4f6;
+      color: #374151;
+      border: 1px solid #d1d5db;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .secondary-btn:hover {
+      background: #e5e7eb;
+      transform: translateY(-1px);
+    }
+
+    /* Step 3 Specific Styles */
+    .design-actions {
+      display: flex;
+      gap: 15px;
+      margin-bottom: 30px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    #designLoading {
+      display: none;
+      justify-content: center;
+      align-items: center;
+      gap: 15px;
+      padding: 40px;
+      color: #6b7280;
+      font-size: 16px;
+    }
+
+    /* Responsive Design for Steps */
+    @media (max-width: 768px) {
+      .progress-bar {
+        gap: 4px;
+      }
+      
+      .progress-step {
+        width: 35px;
+        height: 35px;
+        font-size: 14px;
+      }
+      
+      .progress-line {
+        width: 40px;
+      }
+      
+      .answer-buttons {
+        flex-direction: column;
+      }
+      
+      .design-actions {
+        flex-direction: column;
+        align-items: center;
+      }
+    }
+
+    .empty-state {
+      text-align: center;
+      color: #64748b;
+      font-style: italic;
+      padding: 40px 20px;
+    }
+
+    @media (max-width: 768px) {
+      .container {
+        margin: 10px;
+        border-radius: 12px;
+      }
+      
+      .header {
+        padding: 20px;
+      }
+      
+      .header h1 {
+        font-size: 2rem;
+      }
+      
+      .content {
+        padding: 20px;
+      }
+      
+      .button-container {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Step 1: Initial Question Input -->
+  <div id="step1" class="step-container active">
+    <div class="container">
+      <div class="header">
+        <h1>🏗️ System Design AI</h1>
+        <p>Expert system design guidance through interactive consultation</p>
+        <div class="progress-bar">
+          <div class="progress-step active">1</div>
+          <div class="progress-line"></div>
+          <div class="progress-step">2</div>
+          <div class="progress-line"></div>
+          <div class="progress-step">3</div>
+        </div>
+        <p class="step-description">Step 1: Describe your system design challenge</p>
+      </div>
+      
+      <div class="content">
+        <div class="input-section">
+          <div class="input-group">
+            <textarea 
+              id="initialQuestion" 
+              placeholder="Describe your system design challenge in detail... 
+
+Examples:
+• Design a chat application like WhatsApp for 1 billion users
+• Build a URL shortener service like bit.ly that can handle 100M URLs
+• Create a video streaming platform like YouTube
+• Design a ride-sharing system like Uber"
+              rows="6"
+              aria-label="System design question"
+            ></textarea>
+          </div>
+          
+          <div class="button-container">
+            <button id="startBtn" onclick="startDesignProcess()">
+              🚀 Start Design Process
+            </button>
+          </div>
+          
+          <div class="info-card">
+            <h3>💡 What happens next?</h3>
+            <p>Our AI expert will ask you clarifying questions to understand your requirements better before creating the complete system design.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 2: Clarifying Questions -->
+  <div id="step2" class="step-container">
+    <div class="container">
+      <div class="header">
+        <h1>🤔 Clarifying Questions</h1>
+        <p>Help us understand your requirements better</p>
+        <div class="progress-bar">
+          <div class="progress-step completed">1</div>
+          <div class="progress-line completed"></div>
+          <div class="progress-step active">2</div>
+          <div class="progress-line"></div>
+          <div class="progress-step">3</div>
+        </div>
+        <p class="step-description">Step 2: Answer questions to refine requirements</p>
+      </div>
+      
+      <div class="content">
+        <div class="question-display" id="questionDisplay">
+          <div class="loading" id="questionsLoading">
+            <div class="spinner"></div>
+            <span>AI is preparing clarifying questions...</span>
+          </div>
+          <div id="questionsContent" class="questions-content"></div>
+        </div>
+        
+        <div class="answer-section" id="answerSection" style="display: none;">
+          <div class="answer-header">
+            <h3>📝 Your Answers</h3>
+            <p>Please provide detailed answers to help us design the best solution</p>
+          </div>
+          <div class="answer-input-group">
+            <textarea 
+              id="answersInput" 
+              placeholder="Provide your answers to the questions above..."
+              rows="6"
+              aria-label="Your answers"
+            ></textarea>
+            <div class="answer-buttons">
+              <button id="submitAnswersBtn" onclick="submitAnswers()">
+                ✅ Submit Answers & Continue
+              </button>
+              <button id="backToStep1Btn" onclick="goBackToStep1()" class="secondary-btn">
+                ← Back to Question
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 3: Complete Design -->
+  <div id="step3" class="step-container">
+    <div class="container">
+      <div class="header">
+        <h1>🎯 Complete System Design</h1>
+        <p>Your comprehensive system design solution</p>
+        <div class="progress-bar">
+          <div class="progress-step completed">1</div>
+          <div class="progress-line completed"></div>
+          <div class="progress-step completed">2</div>
+          <div class="progress-line completed"></div>
+          <div class="progress-step active">3</div>
+        </div>
+        <p class="step-description">Step 3: Your complete system design</p>
+      </div>
+      
+      <div class="content">
+        <div class="design-actions">
+          <button id="newDesignBtn" onclick="startNewDesign()" class="secondary-btn">
+            🔄 Start New Design
+          </button>
+          <button id="exportBtn" onclick="exportDesign()" class="secondary-btn">
+            📄 Export Design
+          </button>
+        </div>
+        
+        <div class="loading" id="designLoading">
+          <div class="spinner"></div>
+          <span>Creating your complete system design...</span>
+        </div>
+        
+        <div id="sectionsContainer" class="sections-container">
+          <!-- Section Templates (hidden by default) -->
+          <div class="section-card" id="overview-section" style="display: none;">
+            <div class="section-header">
+              <div class="section-icon">🎯</div>
+              <h3>System Overview</h3>
+              <div class="section-status">✓</div>
+            </div>
+            <div class="section-content" id="overview-content"></div>
+          </div>
+          
+          <div class="section-card" id="architecture-section" style="display: none;">
+            <div class="section-header">
+              <div class="section-icon">🏗️</div>
+              <h3>System Architecture</h3>
+              <div class="section-status">✓</div>
+            </div>
+            <div class="section-content" id="architecture-content"></div>
+          </div>
+          
+          <div class="section-card" id="components-section" style="display: none;">
+            <div class="section-header">
+              <div class="section-icon">🧩</div>
+              <h3>System Components</h3>
+              <div class="section-status">✓</div>
+            </div>
+            <div class="section-content" id="components-content"></div>
+          </div>
+          
+          <div class="section-card" id="technology_stack-section" style="display: none;">
+            <div class="section-header">
+              <div class="section-icon">⚡</div>
+              <h3>Technology Stack</h3>
+              <div class="section-status">✓</div>
+            </div>
+            <div class="section-content" id="technology_stack-content"></div>
+          </div>
+          
+          <div class="section-card" id="scalability-section" style="display: none;">
+            <div class="section-header">
+              <div class="section-icon">📈</div>
+              <h3>Scalability Strategy</h3>
+              <div class="section-status">✓</div>
+            </div>
+            <div class="section-content" id="scalability-content"></div>
+          </div>
+          
+          <div class="section-card" id="trade_offs-section" style="display: none;">
+            <div class="section-header">
+              <div class="section-icon">⚖️</div>
+              <h3>Trade-offs & Considerations</h3>
+              <div class="section-status">✓</div>
+            </div>
+            <div class="section-content" id="trade_offs-content"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <script>
+    let isStreaming = false;
+    let eventSource = null;
+    let mermaidCounter = 0;
+    let currentStep = 1;
+    let sessionData = {
+      initialQuestion: '',
+      clarifyingQuestions: '',
+      userAnswers: '',
+      sessionId: null
+    };
+
+    // Initialize Mermaid
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: 'default',
+      themeVariables: {
+        primaryColor: '#4f46e5',
+        primaryTextColor: '#1e293b',
+        primaryBorderColor: '#e2e8f0',
+        lineColor: '#64748b',
+        secondaryColor: '#f1f5f9',
+        tertiaryColor: '#f8fafc'
+      },
+      flowchart: {
+        useMaxWidth: true,
+        htmlLabels: true,
+        curve: 'basis'
+      },
+      sequence: {
+        useMaxWidth: true,
+        wrap: true
+      },
+      gantt: {
+        useMaxWidth: true
+      }
+    });
+
+    // Step 1: Start Design Process
+    function startDesignProcess() {
+      const initialQuestion = document.getElementById("initialQuestion").value.trim();
+      
+      if (!initialQuestion) {
+        alert("Please describe your system design challenge!");
+        return;
+      }
+
+      // Store initial question
+      sessionData.initialQuestion = initialQuestion;
+      sessionData.sessionId = `session_${Date.now()}`;
+      
+      // Move to step 2
+      goToStep(2);
+      
+      // Start getting clarifying questions
+      getClarifyingQuestions();
+    }
+
+    // Step 2: Get Clarifying Questions
+    async function getClarifyingQuestions() {
+      const questionsLoading = document.getElementById("questionsLoading");
+      const questionsContent = document.getElementById("questionsContent");
+      
+      questionsLoading.style.display = "flex";
+      isStreaming = true;
+
+      try {
+        const payload = {
+          query: sessionData.initialQuestion,
+          sessionId: sessionData.sessionId,
+          phase: "clarifying_questions"
+        };
+
+        const response = await fetch("http://localhost:8000/clarify", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let questionsText = "";
+
+        while (true) {
+          const { done, value } = await reader.read();
+          
+          if (done) break;
+          
+          const chunk = decoder.decode(value);
+          const lines = chunk.split('\n');
+          
+          for (const line of lines) {
+            if (line.startsWith('data: ')) {
+              try {
+                const data = JSON.parse(line.slice(6));
+                
+                if (data.content) {
+                  questionsText += data.content;
+                  questionsContent.innerHTML = formatQuestionsContent(questionsText);
+                } else if (data.done) {
+                  sessionData.clarifyingQuestions = questionsText;
+                  questionsLoading.style.display = "none";
+                  showAnswerSection();
+                  isStreaming = false;
+                  return;
+                } else if (data.error) {
+                  throw new Error(data.error);
+                }
+              } catch (e) {
+                console.error('Error parsing chunk:', e);
+              }
+            }
+          }
+        }
+      } catch (error) {
+        console.error('Error:', error);
+        questionsContent.innerHTML = `<div style="color: #ef4444; text-align: center; padding: 20px;">
+          ❌ Error getting clarifying questions: ${error.message}
+          <br><br>
+          <button onclick="getClarifyingQuestions()" style="background: #4f46e5; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer;">
+            🔄 Try Again
+          </button>
+        </div>`;
+        questionsLoading.style.display = "none";
+        isStreaming = false;
+      }
+    }
+
+    function formatQuestionsContent(content) {
+      // Format the questions nicely
+      let formatted = content
+        .replace(/(\d+\.\s)/g, '<h4>Question $1</h4>')
+        .replace(/\?/g, '?</p><p>')
+        .replace(/\n\n/g, '</p><p>');
+      
+      if (!formatted.includes('<p>')) {
+        formatted = `<p>${formatted}</p>`;
+      }
+      
+      return formatted;
+    }
+
+    function showAnswerSection() {
+      const answerSection = document.getElementById("answerSection");
+      answerSection.style.display = "block";
+      answerSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      
+      // Focus on answer input
+      setTimeout(() => {
+        document.getElementById("answersInput").focus();
+      }, 500);
+    }
+
+    // Step 2: Submit Answers
+    function submitAnswers() {
+      const answers = document.getElementById("answersInput").value.trim();
+      
+      if (!answers) {
+        alert("Please provide your answers to continue!");
+        return;
+      }
+
+      sessionData.userAnswers = answers;
+      
+      // Move to step 3
+      goToStep(3);
+      
+      // Generate final design
+      generateFinalDesign();
+    }
+
+    // Step 3: Generate Final Design
+    async function generateFinalDesign() {
+      const designLoading = document.getElementById("designLoading");
+      
+      designLoading.style.display = "flex";
+      hideAllSections();
+      isStreaming = true;
+
+      try {
+        const payload = {
+          query: sessionData.initialQuestion,
+          clarifyingQuestions: sessionData.clarifyingQuestions,
+          userAnswers: sessionData.userAnswers,
+          sessionId: sessionData.sessionId,
+          phase: "final_design"
+        };
+
+        const response = await fetch("http://localhost:8000/design", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+
+        while (true) {
+          const { done, value } = await reader.read();
+          
+          if (done) break;
+          
+          const chunk = decoder.decode(value);
+          const lines = chunk.split('\n');
+          
+          for (const line of lines) {
+            if (line.startsWith('data: ')) {
+              try {
+                const data = JSON.parse(line.slice(6));
+                
+                if (data.section && data.content) {
+                  showSection(data.section, data.content);
+                } else if (data.done) {
+                  designLoading.style.display = "none";
+                  isStreaming = false;
+                  return;
+                } else if (data.error) {
+                  throw new Error(data.error);
+                }
+              } catch (e) {
+                console.error('Error parsing chunk:', e);
+              }
+            }
+          }
+        }
+      } catch (error) {
+        console.error('Error:', error);
+        showError(`❌ Error generating design: ${error.message}`);
+        designLoading.style.display = "none";
+        isStreaming = false;
+      }
+    }
+
+    // Navigation Functions
+    function goToStep(step) {
+      // Hide all steps
+      document.querySelectorAll('.step-container').forEach(container => {
+        container.classList.remove('active');
+      });
+      
+      // Show target step
+      document.getElementById(`step${step}`).classList.add('active');
+      
+      // Update progress bar
+      updateProgressBar(step);
+      
+      currentStep = step;
+    }
+
+    function updateProgressBar(activeStep) {
+      // Reset all steps
+      document.querySelectorAll('.progress-step').forEach((step, index) => {
+        step.classList.remove('active', 'completed');
+        if (index + 1 < activeStep) {
+          step.classList.add('completed');
+        } else if (index + 1 === activeStep) {
+          step.classList.add('active');
+        }
+      });
+      
+      // Update progress lines
+      document.querySelectorAll('.progress-line').forEach((line, index) => {
+        line.classList.remove('completed');
+        if (index + 1 < activeStep) {
+          line.classList.add('completed');
+        }
+      });
+    }
+
+    function goBackToStep1() {
+      goToStep(1);
+      // Clear session data
+      sessionData = {
+        initialQuestion: '',
+        clarifyingQuestions: '',
+        userAnswers: '',
+        sessionId: null
+      };
+    }
+
+    function startNewDesign() {
+      goBackToStep1();
+      // Clear all inputs
+      document.getElementById("initialQuestion").value = "";
+      document.getElementById("answersInput").value = "";
+      document.getElementById("questionsContent").innerHTML = "";
+      hideAllSections();
+    }
+
+    function exportDesign() {
+      // Create a simple text export of the design
+      let exportText = `System Design: ${sessionData.initialQuestion}\n\n`;
+      exportText += `Generated on: ${new Date().toLocaleDateString()}\n\n`;
+      
+      // Add each section content
+      const sections = ['overview', 'architecture', 'components', 'technology_stack', 'scalability', 'trade_offs'];
+      sections.forEach(sectionName => {
+        const element = document.getElementById(`${sectionName}-content`);
+        if (element && element.textContent.trim()) {
+          exportText += `${sectionName.toUpperCase().replace('_', ' ')}:\n`;
+          exportText += element.textContent.trim() + '\n\n';
+        }
+      });
+      
+      // Download as text file
+      const blob = new Blob([exportText], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `system-design-${Date.now()}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function hideAllSections() {
+      const sections = ['overview', 'architecture', 'components', 'technology_stack', 'scalability', 'trade_offs'];
+      sections.forEach(section => {
+        const sectionElement = document.getElementById(`${section}-section`);
+        if (sectionElement) {
+          sectionElement.style.display = "none";
+          sectionElement.classList.remove("completed");
+        }
+      });
+      
+      // Reset mermaid counter for new diagrams
+      mermaidCounter = 0;
+    }
+
+    function showSection(sectionName, content) {
+      const sectionElement = document.getElementById(`${sectionName}-section`);
+      const contentElement = document.getElementById(`${sectionName}-content`);
+      
+      if (sectionElement && contentElement) {
+        // Format content for better display
+        const formattedContent = formatContent(content, sectionName);
+        contentElement.innerHTML = formattedContent;
+        
+        // Show section with animation
+        sectionElement.style.display = "block";
+        setTimeout(() => {
+          sectionElement.classList.add("completed");
+        }, 100);
+        
+        // Scroll to the new section
+        sectionElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    function formatContent(content, sectionName) {
+      let formattedContent = content.trim();
+      
+      // Handle Mermaid diagrams first
+      if (formattedContent.includes('```mermaid')) {
+        formattedContent = formattedContent.replace(/```mermaid\n([\s\S]*?)\n```/g, (match, mermaidCode) => {
+          mermaidCounter++;
+          const mermaidId = `mermaid-${mermaidCounter}`;
+          
+          setTimeout(() => {
+            renderMermaidDiagram(mermaidId, mermaidCode.trim());
+          }, 100);
+          
+          return `<div class="mermaid-container">
+                    <div id="${mermaidId}" class="mermaid">${mermaidCode.trim()}</div>
+                  </div>`;
+        });
+      }
+      
+      // Handle other code blocks
+      formattedContent = formattedContent.replace(/```(\w+)?\n([\s\S]*?)\n```/g, '<pre><code>$2</code></pre>');
+      
+      // Section-specific formatting
+      switch(sectionName) {
+        case 'overview':
+          return formatOverviewContent(formattedContent);
+        case 'components':
+          return formatComponentsContent(formattedContent);
+        case 'technology_stack':
+          return formatTechnologyContent(formattedContent);
+        case 'scalability':
+          return formatScalabilityContent(formattedContent);
+        case 'trade-offs':
+          return formatTradeOffsContent(formattedContent);
+        default:
+          return formatGenericContent(formattedContent);
+      }
+    }
+
+    function formatOverviewContent(content) {
+      // Split into sentences and make them more readable
+      let formatted = content
+        .replace(/\n\n/g, '</p><p>')
+        .replace(/\n/g, ' ');
+      
+      // Wrap in paragraphs
+      formatted = `<p>${formatted}</p>`;
+      
+      // Highlight key terms
+      formatted = formatted.replace(/(system|architecture|design|scalable|distributed|microservices|database|API)/gi, 
+        '<span class="highlight">$1</span>');
+      
+      return formatted;
+    }
+
+    function formatComponentsContent(content) {
+      let formatted = content;
+      
+      // Handle clarifying questions format
+      if (formatted.toLowerCase().includes('clarifying questions') || formatted.includes('?')) {
+        // Format as conversational Q&A style
+        formatted = formatted
+          .replace(/(\d+\.\s*)/g, '<h4>Question $1</h4>')
+          .replace(/\?([^\n]*)/g, '?$1</p><p>')
+          .replace(/\n\n/g, '</p><p>');
+        
+        // Wrap in paragraphs
+        if (!formatted.includes('<p>')) {
+          formatted = `<p>${formatted}</p>`;
+        }
+        
+        // Highlight questions
+        formatted = formatted.replace(/\?/g, '<span class="highlight">?</span>');
+        
+        return formatted;
+      }
+      
+      // Convert bullet points to structured list
+      if (formatted.includes('- ') || formatted.includes('• ')) {
+        const lines = formatted.split('\n').filter(line => line.trim());
+        let listItems = '';
+        
+        lines.forEach(line => {
+          if (line.match(/^[-•]\s*(.+)/)) {
+            const item = line.replace(/^[-•]\s*/, '').trim();
+            const [component, ...descParts] = item.split(':');
+            const description = descParts.join(':').trim();
+            
+            listItems += `<li>
+              <strong>${component.trim()}</strong>
+              ${description ? `: ${description}` : ''}
+            </li>`;
+          }
+        });
+        
+        formatted = `<ul>${listItems}</ul>`;
+      } else {
+        // Handle paragraph format for conversational content
+        formatted = formatted
+          .replace(/\n\n/g, '</p><p>')
+          .replace(/\n/g, '<br>');
+        
+        if (!formatted.includes('<p>')) {
+          formatted = `<p>${formatted}</p>`;
+        }
+      }
+      
+      return formatted;
+    }
+
+    function formatTechnologyContent(content) {
+      let formatted = content;
+      
+      // Convert to structured format with badges
+      if (formatted.includes('- ') || formatted.includes('• ')) {
+        const lines = formatted.split('\n').filter(line => line.trim());
+        let listItems = '';
+        
+        lines.forEach(line => {
+          if (line.match(/^[-•]\s*(.+)/)) {
+            const item = line.replace(/^[-•]\s*/, '').trim();
+            const [tech, ...reasonParts] = item.split(':');
+            const reason = reasonParts.join(':').trim();
+            
+            // Extract technology name and create badge
+            const techName = tech.replace(/(Frontend|Backend|Database|Cache|Message Queue)/gi, '').trim();
+            const category = tech.match(/(Frontend|Backend|Database|Cache|Message Queue)/gi)?.[0] || '';
+            
+            listItems += `<li>
+              ${category ? `<span class="tech-badge">${category}</span>` : ''}
+              <strong>${techName}</strong>
+              ${reason ? `<br><small style="color: #64748b; margin-top: 4px; display: block;">${reason}</small>` : ''}
+            </li>`;
+          }
+        });
+        
+        formatted = `<ul>${listItems}</ul>`;
+      }
+      
+      return formatted;
+    }
+
+    function formatScalabilityContent(content) {
+      let formatted = content;
+      
+      // Convert to numbered list with emphasis
+      if (formatted.includes('- ') || formatted.includes('• ')) {
+        const lines = formatted.split('\n').filter(line => line.trim());
+        let listItems = '';
+        
+        lines.forEach(line => {
+          if (line.match(/^[-•]\s*(.+)/)) {
+            const item = line.replace(/^[-•]\s*/, '').trim();
+            listItems += `<li>${item}</li>`;
+          }
+        });
+        
+        formatted = `<ol>${listItems}</ol>`;
+      }
+      
+      // Add info box for key insights
+      if (formatted.includes('horizontal') || formatted.includes('vertical') || formatted.includes('load balancing')) {
+        formatted += `<div class="info-box">
+          <strong>💡 Scaling Tip:</strong> Consider both horizontal and vertical scaling strategies based on your specific bottlenecks and budget constraints.
+        </div>`;
+      }
+      
+      return formatted;
+    }
+
+    function formatTradeOffsContent(content) {
+      let formatted = content;
+      
+      // Enhanced trade-offs with pros/cons
+      formatted = formatted.replace(/\b(pros?|advantages?|benefits?)\b:?\s*/gi, '<span class="pro-badge">PRO</span> ');
+      formatted = formatted.replace(/\b(cons?|disadvantages?|drawbacks?|limitations?)\b:?\s*/gi, '<span class="con-badge">CON</span> ');
+      
+      // Convert to list format
+      if (formatted.includes('- ') || formatted.includes('• ')) {
+        const lines = formatted.split('\n').filter(line => line.trim());
+        let listItems = '';
+        
+        lines.forEach(line => {
+          if (line.match(/^[-•]\s*(.+)/)) {
+            const item = line.replace(/^[-•]\s*/, '').trim();
+            listItems += `<li>${item}</li>`;
+          }
+        });
+        
+        formatted = `<ul>${listItems}</ul>`;
+      }
+      
+      // Add warning box for critical considerations
+      if (formatted.includes('performance') || formatted.includes('cost') || formatted.includes('complexity')) {
+        formatted += `<div class="warning-box">
+          <strong>⚠️ Important:</strong> Always consider the long-term implications of your architectural decisions on maintainability and team productivity.
+        </div>`;
+      }
+      
+      return formatted;
+    }
+
+    function formatGenericContent(content) {
+      let formatted = content;
+      
+      // Handle inline code
+      formatted = formatted.replace(/`([^`]+)`/g, '<code>$1</code>');
+      
+      // Convert bullet points to styled list
+      if (formatted.includes('- ') || formatted.includes('• ')) {
+        const lines = formatted.split('\n').filter(line => line.trim());
+        let listItems = '';
+        
+        lines.forEach(line => {
+          if (line.match(/^[-•]\s*(.+)/)) {
+            const item = line.replace(/^[-•]\s*/, '').trim();
+            listItems += `<li>${item}</li>`;
+          } else if (line.trim()) {
+            if (listItems) {
+              formatted = formatted.replace(new RegExp('^[-•].*', 'gm'), '');
+              formatted = `${formatted}<ul>${listItems}</ul>`;
+              listItems = '';
+            }
+          }
+        });
+        
+        if (listItems) {
+          formatted = `<ul>${listItems}</ul>`;
+        }
+      }
+      
+      // Handle paragraphs
+      formatted = formatted.replace(/\n\n/g, '</p><p>');
+      if (!formatted.includes('<ul>') && !formatted.includes('<ol>')) {
+        formatted = `<p>${formatted}</p>`;
+      }
+      
+      // Handle line breaks within paragraphs
+      formatted = formatted.replace(/\n/g, '<br>');
+      
+      return formatted;
+    }
+
+    function sanitizeMermaidCode(code) {
+      // Clean up common issues in AI-generated Mermaid code
+      let sanitized = code.trim();
+      
+      // Remove any markdown formatting that might have leaked through
+      sanitized = sanitized.replace(/```mermaid\n?/g, '').replace(/```\n?/g, '');
+      
+      // Fix common syntax issues
+      sanitized = sanitized
+        // Remove invalid characters in node labels
+        .replace(/\|([^|]*)\|/g, (match, content) => {
+          // Clean content inside pipes (node labels)
+          const cleaned = content.replace(/[^\w\s\-\.\(\)]/g, ' ').trim();
+          return `[${cleaned}]`;
+        })
+        // Fix parentheses issues
+        .replace(/\(\s*([^)]*)\s*\)/g, '($1)')
+        // Remove extra spaces and normalize
+        .replace(/\s+/g, ' ')
+        // Fix arrow syntax
+        .replace(/-->/g, ' --> ')
+        .replace(/\s+-->\s+/g, ' --> ')
+        // Remove problematic characters
+        .replace(/[^\w\s\[\]\(\)\-\>\.\:]/g, ' ')
+        // Clean up multiple spaces
+        .replace(/\s+/g, ' ')
+        .trim();
+      
+      return sanitized;
+    }
+
+    function createFallbackDiagram(originalCode) {
+      // Create a simple fallback diagram when parsing fails
+      return `graph TD
+        A[System Design] --> B[Architecture Overview]
+        B --> C[Components]
+        C --> D[Implementation]
+        
+        style A fill:#4f46e5,stroke:#333,stroke-width:2px,color:#fff
+        style B fill:#7c3aed,stroke:#333,stroke-width:2px,color:#fff
+        style C fill:#06b6d4,stroke:#333,stroke-width:2px,color:#fff
+        style D fill:#10b981,stroke:#333,stroke-width:2px,color:#fff`;
+    }
+
+    async function renderMermaidDiagram(elementId, mermaidCode) {
+      const element = document.getElementById(elementId);
+      if (!element) return;
+      
+      try {
+        // First attempt: try with sanitized code
+        const sanitizedCode = sanitizeMermaidCode(mermaidCode);
+        console.log('Attempting to render sanitized Mermaid code:', sanitizedCode);
+        
+        // Clear the element first
+        element.innerHTML = '<div style="text-align: center; padding: 20px; color: #64748b;">🔄 Rendering diagram...</div>';
+        
+        // Validate that we have some basic mermaid syntax
+        if (!sanitizedCode || sanitizedCode.length < 10) {
+          throw new Error('Invalid or empty diagram code');
+        }
+        
+        // Render the mermaid diagram
+        const { svg } = await mermaid.render(`${elementId}-svg`, sanitizedCode);
+        element.innerHTML = svg;
+        
+        // Add some styling to the SVG
+        const svgElement = element.querySelector('svg');
+        if (svgElement) {
+          svgElement.style.maxWidth = '100%';
+          svgElement.style.height = 'auto';
+          svgElement.style.display = 'block';
+          svgElement.style.margin = '0 auto';
+        }
+        
+        console.log('Successfully rendered Mermaid diagram');
+        
+      } catch (error) {
+        console.error('Error rendering Mermaid diagram:', error);
+        
+        try {
+          // Second attempt: try with fallback diagram
+          console.log('Attempting fallback diagram...');
+          const fallbackCode = createFallbackDiagram(mermaidCode);
+          const { svg } = await mermaid.render(`${elementId}-fallback-svg`, fallbackCode);
+          
+          element.innerHTML = `
+            <div style="background: #fef3c7; border: 1px solid #f59e0b; border-radius: 8px; padding: 16px; margin-bottom: 16px;">
+              <p style="margin: 0; color: #92400e; font-size: 14px;">
+                ⚠️ Original diagram had syntax errors. Showing simplified version.
+              </p>
+            </div>
+            ${svg}
+          `;
+          
+          const svgElement = element.querySelector('svg');
+          if (svgElement) {
+            svgElement.style.maxWidth = '100%';
+            svgElement.style.height = 'auto';
+            svgElement.style.display = 'block';
+            svgElement.style.margin = '0 auto';
+          }
+          
+        } catch (fallbackError) {
+          console.error('Fallback diagram also failed:', fallbackError);
+          
+          // Final fallback: show the original code with error message
+          element.innerHTML = `
+            <div style="background: #fef2f2; border: 1px solid #ef4444; border-radius: 8px; padding: 20px; text-align: center;">
+              <div style="color: #dc2626; margin-bottom: 16px;">
+                <p style="margin: 0; font-weight: 600;">⚠️ Unable to render diagram</p>
+                <p style="margin: 8px 0 0 0; font-size: 14px;">The AI generated invalid diagram syntax</p>
+              </div>
+              <details style="text-align: left; margin-top: 16px;">
+                <summary style="cursor: pointer; color: #64748b; font-size: 14px;">View original code</summary>
+                <pre style="margin: 12px 0 0 0; padding: 12px; background: #f8fafc; border-radius: 4px; font-size: 12px; color: #374151; overflow-x: auto;">${mermaidCode}</pre>
+              </details>
+            </div>
+          `;
+        }
+      }
+    }
+
+    function showError(message) {
+      const emptyState = document.getElementById("emptyState");
+      emptyState.innerHTML = message;
+      emptyState.style.display = "block";
+      hideAllSections();
+    }
+
+    function stopStreaming() {
+      const askBtn = document.getElementById("askBtn");
+      const loading = document.getElementById("loading");
+      const typingIndicator = document.getElementById("typingIndicator");
+      
+      isStreaming = false;
+      askBtn.textContent = "🚀 Analyze Design";
+      askBtn.style.background = "linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)";
+      loading.style.display = "none";
+      typingIndicator.style.display = "none";
+      
+      if (eventSource) {
+        eventSource.close();
+        eventSource = null;
+      }
+    }
+
+    // Handle Enter key shortcuts
+    document.addEventListener("DOMContentLoaded", function() {
+      // Initial question input
+      const initialQuestion = document.getElementById("initialQuestion");
+      if (initialQuestion) {
+        initialQuestion.addEventListener("keydown", function(e) {
+          if (e.ctrlKey && e.key === "Enter") {
+            startDesignProcess();
+          }
+        });
+        
+        // Auto-resize textarea
+        initialQuestion.addEventListener("input", function() {
+          this.style.height = "auto";
+          this.style.height = Math.min(this.scrollHeight, 200) + "px";
+        });
+      }
+      
+      // Answers input
+      const answersInput = document.getElementById("answersInput");
+      if (answersInput) {
+        answersInput.addEventListener("keydown", function(e) {
+          if (e.ctrlKey && e.key === "Enter") {
+            submitAnswers();
+          }
+        });
+        
+        // Auto-resize textarea
+        answersInput.addEventListener("input", function() {
+          this.style.height = "auto";
+          this.style.height = Math.min(this.scrollHeight, 200) + "px";
+        });
+      }
+    });
+  </script>
+</body>
+</html>
